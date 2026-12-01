@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HospSim IDE</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%232dd4bf' d='M9 2h6v7h7v6h-7v7H9v-7H2V9h7z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<header class="barra">
+  <div class="marca">
+    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/></svg>
+    <div><h1>HospSim IDE</h1><p>Simulación de atención hospitalaria</p></div>
+  </div>
+  <div class="acciones" role="toolbar" aria-label="Acciones del compilador">
+    <button id="b-ejecutar" class="primario" data-modo="ejecutar" title="Compilar y simular (Ctrl+Enter)" aria-label="Ejecutar">▶ Ejecutar</button>
+    <button data-modo="tokens" title="Mostrar tokens del análisis léxico" aria-label="Ver tokens">Tokens</button>
+    <button data-modo="ir" title="Mostrar la representación intermedia" aria-label="Ver código intermedio">Código intermedio</button>
+    <button data-modo="llvm" title="Mostrar LLVM IR" aria-label="Ver LLVM IR">LLVM IR</button>
+    <button data-modo="nativo" title="Compilar con clang y ejecutar" aria-label="Ejecutar en modo nativo con clang">Nativo (clang)</button>
+    <span class="sep"></span>
+    <button id="b-limpiar" title="Vaciar el editor" aria-label="Limpiar editor">Limpiar</button>
+    <button id="b-descargar" title="Descargar el programa como .txt" aria-label="Descargar programa como .txt">Descargar .txt</button>
+    <label class="ejem">Ejemplo
+      <select id="ejemplos" title="Cargar un ejemplo" aria-label="Cargar un ejemplo"><option value="">Elegir…</option></select>
+    </label>
+  </div>
+</header>
+<main id="area">
+  <section class="panel" id="p-editor" aria-label="Editor">
+    <div class="pestanas"><span class="pestana activa">programa.hsim</span></div>
+    <div class="editor">
+      <div id="gutter" aria-hidden="true"></div>
+      <div class="codigo">
+        <pre id="capa" aria-hidden="true"></pre>
+        <textarea id="ta" spellcheck="false" wrap="off" autocomplete="off" aria-label="Código fuente HospSim"></textarea>
+      </div>
+    </div>
+  </section>
+  <div id="divisor" role="separator" aria-orientation="vertical" tabindex="0" title="Arrastrar para redimensionar" aria-label="Redimensionar paneles"></div>
+  <section class="panel" id="p-salida" aria-label="Salida">
+    <div class="pestanas" role="tablist">
+      <button role="tab" class="pestana activa" data-tab="consola" aria-selected="true">Consola</button>
+      <button role="tab" class="pestana" data-tab="tokens" aria-selected="false">Tokens</button>
+      <button role="tab" class="pestana" data-tab="ir" aria-selected="false">Código intermedio</button>
+      <button role="tab" class="pestana" data-tab="llvm" aria-selected="false">LLVM IR</button>
+      <span id="estado" role="status" aria-live="polite"></span>
+    </div>
+    <div class="vistas">
+      <div class="vista activa" id="v-consola"><div id="tarjetas"></div><pre class="texto" id="t-consola">Pulsa ▶ Ejecutar (Ctrl+Enter) para compilar y simular.</pre></div>
+      <div class="vista" id="v-tokens"><pre class="texto" id="t-tokens"></pre></div>
+      <div class="vista" id="v-ir"><pre class="texto" id="t-ir"></pre></div>
+      <div class="vista" id="v-llvm"><pre class="texto" id="t-llvm"></pre></div>
+    </div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

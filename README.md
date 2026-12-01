@@ -26,6 +26,26 @@ python3 run_tests.py                                 # pruebas automáticas
 make generate                                        # (opcional) regenera gen/ con ANTLR 4.13.1
 ```
 
+## Generación de código LLVM
+
+```bash
+pip install -r requirements.txt                       # incluye llvmlite
+python3 main.py --llvm ejemplos/atencion.txt          # solo el LLVM IR (advertencias a stderr)
+python3 main.py --nativo ejemplos/atencion.txt        # IR + runtime -> clang -> ejecuta
+python3 main.py --guardar-ll salida.ll ejemplos/atencion.txt
+python3 main.py --exe atencion ejemplos/atencion.txt  # deja el ejecutable (implica --nativo)
+```
+
+`backend/llvm_gen.py` emite un `main` que evalúa las expresiones con `fadd/fsub/fmul/fdiv` sobre `double` y llama al runtime `runtime/hospsim_rt.c` (simulación en C99). `--nativo` y `--exe` requieren `clang` en el PATH (si falta, salen con código 2). La salida es idéntica a la del modo por defecto.
+
+## IDE web
+
+```bash
+python3 web/servidor.py        # abrir http://127.0.0.1:8000
+```
+
+Editor con resaltado, botones para ejecutar, ver tokens, código intermedio, LLVM IR y compilar en nativo. Detalles en `web/README.md`.
+
 ## Estructura
 
 | Ruta | Contenido |
@@ -34,14 +54,17 @@ make generate                                        # (opcional) regenera gen/ 
 | `gen/` | Código generado por ANTLR (incluido para no requerir Java). |
 | `main.py` | Driver: léxico → sintáctico → semántico → representación intermedia → simulación. |
 | `semantic/` | Tabla de símbolos por ámbitos y analizador semántico (22 verificaciones). |
-| `backend/` | Representación intermedia (`modelo.py`) y back end de simulación (`simulador.py`). |
+| `backend/` | Representación intermedia (`modelo.py`), simulación (`simulador.py`) y generador LLVM (`llvm_gen.py`). |
+| `runtime/` | Runtime en C (`hospsim_rt.c`) enlazado con el IR LLVM. |
+| `web/` | IDE web local (solo biblioteca estándar). |
+| `tools/comparar_backends.py` | Compara intérprete y ejecutable nativo en programas aleatorios. |
 | `tools/derivaciones.py` | Derivaciones más a la izquierda en la notación del curso, generadas desde el parser. |
 | `tests/` | Programas de prueba y salidas esperadas (`tests/esperado/`). |
 | `docs/` | Informe, presentación, arquitectura, plan de validación y guion del video. |
 
-## Alcance del avance
+## Alcance
 
-Incluye análisis léxico, sintáctico y semántico, representación intermedia, emisión textual y simulador por eventos discretos. El alcance aprobado no requiere LLVM. El archivo `.ir` describe el modelo; la ejecución utiliza el mismo `Modelo` interno, no un lector del archivo `.ir`.
+Incluye análisis léxico, sintáctico y semántico, representación intermedia, emisión textual, simulador por eventos discretos y generación de código LLVM (llvmlite) con un runtime en C. El simulador Python queda como intérprete de referencia. El archivo `.ir` describe el modelo; la ejecución utiliza el mismo `Modelo` interno, no un lector del archivo `.ir`.
 
 ## Equipo
 
@@ -66,7 +89,7 @@ python main.py --ir --guardar-ir salida.ir ejemplos/atencion.txt
 python run_tests.py
 ```
 
-El primer ejemplo produce 4 pacientes atendidos, espera promedio 15.00 minutos y ocupación 100.00 %. El último comando comprueba 20 casos originales y 11 regresiones. Se requiere Python 3.10 o posterior. No hace falta VirtualBox ni Java para ejecutar; `gen/` ya contiene los archivos ANTLR generados.
+El primer ejemplo produce 4 pacientes atendidos, espera promedio 15.00 minutos y ocupación 100.00 %. El último comando comprueba 20 casos originales, 11 regresiones y 3 pruebas LLVM (estas requieren clang para la parte nativa). Se requiere Python 3.10 o posterior. No hace falta VirtualBox ni Java para ejecutar; `gen/` ya contiene los archivos ANTLR generados.
 
 ## Reglas de simulación
 

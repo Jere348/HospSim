@@ -24,9 +24,11 @@ programa.txt
 └──────────────────────────┘   (expresiones evaluadas, tiempos normalizados a minutos)
     │ Modelo
     ▼
-┌──────────────────────┐   backend/simulador.py
-│ Back end (Hito 2)    │   simulación determinista → métricas → reporte
+┌──────────────────────┐   backend/simulador.py (intérprete de referencia)
+│ Back end             │   simulación determinista → métricas → reporte
 └──────────────────────┘
+   (rama paralela desde el árbol validado, Hito 3)
+   backend/llvm_gen.py → LLVM IR (.ll) → clang + runtime/hospsim_rt.c → ejecutable nativo
     │
     ▼
 pacientes_atendidos / espera_promedio / ocupacion(recurso)
@@ -48,7 +50,8 @@ pacientes_atendidos / espera_promedio / ocupacion(recurso)
 
 ## Decisiones de diseño
 - **Dos recorridos separados** (semántico y construcción del modelo): el back end nunca ve un árbol inválido, así no repite validaciones.
-- **Representación intermedia propia**: desacopla el back end de ANTLR. El emisor `backend/intermedio.py` produce código intermedio textual mediante `--ir` y `--guardar-ir`. El simulador ejecuta el mismo `Modelo`; no interpreta el archivo `.ir`. LLVM no forma parte del alcance aprobado.
+- **Representación intermedia propia**: desacopla el back end de ANTLR. El emisor `backend/intermedio.py` produce código intermedio textual mediante `--ir` y `--guardar-ir`. El simulador ejecuta el mismo `Modelo`; no interpreta el archivo `.ir`.
+- **Generación de código LLVM (Hito 3)**: `backend/llvm_gen.py` recorre el árbol validado con llvmlite, emite las expresiones como instrucciones `double` y llama al runtime en C (`runtime/hospsim_rt.c`), que reproduce las reglas del simulador. `--nativo` compila con clang y ejecuta; la salida es idéntica al intérprete.
 - **Simulación determinista** (sin aleatoriedad): las salidas son reproducibles y se pueden verificar a mano, requisito del plan de validación.
 
 ## Errores semánticos verificados (21)

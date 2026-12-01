@@ -57,7 +57,7 @@ acompaña de al menos un caso nuevo.
 
 ## Regresiones y ejecución en Windows
 
-Ejecutar `python run_tests.py`. Comprueba salida y código de retorno de los 20 casos originales y ejecuta 11 pruebas adicionales en `tests/test_regresiones.py`.
+Ejecutar `python run_tests.py`. Comprueba salida y código de retorno de los 20 casos originales, ejecuta 11 pruebas adicionales en `tests/test_regresiones.py` y 3 del back end LLVM en `tests/test_llvm.py`.
 
 - Recurso compartido: proceso largo utiliza a durante 100 min y luego b durante 1 min; proceso corto utiliza b durante 1 min. Ambos llegan en t=0. En 10 min: 1 atendido, ocupación de b 10 %.
 - FIFO: largo alcanza b en t=2 y corto lo ocupa de 0 a 5. Largo termina en 6: 2 atendidos, espera promedio 1.5 min y ocupación de b 60 % en 10 min.
@@ -69,3 +69,9 @@ Ejecutar `python run_tests.py`. Comprueba salida y código de retorno de los 20 
 - Número fuera del rango finito rechazado sin excepción de Python.
 - Código intermedio idéntico al ejemplo calculado, en pantalla y en archivo.
 - Programa inválido: no se emiten instrucciones intermedias.
+
+## Back end LLVM (Hito 3)
+
+- `tests/test_llvm.py`: el IR de cada programa válido pasa `verify`; `--nativo` reproduce exactamente la salida esperada de cada caso sin errores (se omite si no hay clang); `2 * 1` genera un `fmul` en el IR.
+- `python tools/comparar_backends.py 200`: 200 programas aleatorios ejecutados con el intérprete y con el binario nativo; resultado obtenido: 0 diferencias.
+- Rendimiento (emergencia de 3 etapas, llegada cada 1.5 min): 20 000 horas y 799 953 pacientes en 2.32 s con el intérprete y 0.13 s con el ejecutable nativo.

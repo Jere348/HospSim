@@ -1,5 +1,8 @@
 import sys
 import argparse
+import shutil
+import subprocess
+import tempfile
 from pathlib import Path
 from backend.intermedio import emitir
 from antlr4 import CommonTokenStream, FileStream
@@ -9,6 +12,9 @@ from gen.HospSimParser import HospSimParser
 from semantic.semantic_visitor import SemanticVisitor
 from backend.modelo import ConstructorModelo
 from backend.simulador import simular, reporte
+from backend.llvm_gen import GeneradorLLVM
+
+RAIZ = Path(__file__).resolve().parent
 
 
 class ColectorErrores(ErrorListener):
@@ -25,17 +31,46 @@ def mostrar_tokens(lexer) -> None:
         print(f"{tok.line}:{tok.column:<4} {HospSimLexer.symbolicNames[tok.type]:<10} '{tok.text}'")
 
 
+def ejecutar_nativo(codigo_ll: str, exe: str | None) -> int:
+    """Compila IR + runtime con clang y ejecuta el binario (queda en 'exe' si se indicó)."""
+    with tempfile.TemporaryDirectory() as carpeta:
+        ll = Path(carpeta) / 'programa.ll'
+        ll.write_text(codigo_ll, encoding='utf-8')
+        destino = str(Path(exe).resolve()) if exe else str(Path(carpeta) / 'programa')
+        # -ffp-contract=off: sin FMA, para que los double coincidan bit a bit con Python.
+        cc = subprocess.run(['clang', '-O1', '-w', '-ffp-contract=off', str(ll),
+                             str(RAIZ / 'runtime' / 'hospsim_rt.c'), '-o', destino],
+                            capture_output=True, text=True)
+        if cc.returncode != 0:
+            print('Falló la compilación con clang:', cc.stderr, file=sys.stderr)
+            return 2
+        sys.stdout.flush()
+        return subprocess.run([destino]).returncode
+
+
 def main() -> int:
     cli = argparse.ArgumentParser(description='Compilador y simulador HospSim')
     cli.add_argument('archivo', help='Programa fuente .txt')
     modos = cli.add_mutually_exclusive_group()
     modos.add_argument('--tokens', action='store_true', help='Mostrar solo tokens')
     modos.add_argument('--ir', action='store_true', help='Mostrar solo código intermedio')
+    modos.add_argument('--llvm', action='store_true', help='Mostrar solo el LLVM IR')
+    modos.add_argument('--nativo', action='store_true', help='Compilar con clang y ejecutar el binario')
+    cli.add_argument('--guardar-ll', metavar='ARCHIVO', help='Guardar el LLVM IR (.ll)')
+    cli.add_argument('--exe', metavar='ARCHIVO', help='Dejar el ejecutable nativo (implica --nativo)')
     cli.add_argument('--guardar-ir', metavar='ARCHIVO', help='Guardar el código intermedio')
     opciones = cli.parse_args()
     solo_tokens = opciones.tokens
     if solo_tokens and opciones.guardar_ir:
         cli.error('--tokens no se puede combinar con --guardar-ir')
+    if opciones.exe and (solo_tokens or opciones.ir or opciones.llvm):
+        cli.error('--exe solo se combina con --nativo')
+    if solo_tokens and opciones.guardar_ll:
+        cli.error('--tokens no se puede combinar con --guardar-ll')
+    nativo = opciones.nativo or bool(opciones.exe)
+    if nativo and not shutil.which('clang'):
+        print('clang no está en el PATH: --nativo/--exe necesitan clang para compilar el IR.')
+        return 2
     args = [opciones.archivo]
 
     # 1. Análisis léxico y sintáctico
@@ -75,15 +110,16 @@ def main() -> int:
         for e in semantico.errors:
             print(' ', e)
 
+    destino = sys.stderr if opciones.ir or opciones.llvm else sys.stdout
     warns = semantico.symtab.unused_warnings()
     if warns:
-        print('=== ADVERTENCIAS ===', file=sys.stderr if opciones.ir else sys.stdout)
+        print('=== ADVERTENCIAS ===', file=destino)
         for w in warns:
-            print(' ', w, file=sys.stderr if opciones.ir else sys.stdout)
+            print(' ', w, file=destino)
 
     if semantico.errors:
         return 1
-    if not opciones.ir:
+    if destino is sys.stdout:
         print('Análisis semántico: OK')
 
     # 3. Representación intermedia y ejecución (back end)
@@ -98,6 +134,19 @@ def main() -> int:
     if opciones.ir:
         print(intermedio, end='')
         return 0
+    if opciones.llvm or nativo or opciones.guardar_ll:
+        codigo_ll = GeneradorLLVM().generar(tree)
+        if opciones.guardar_ll:
+            try:
+                Path(opciones.guardar_ll).write_text(codigo_ll, encoding='utf-8')
+            except OSError as e:
+                print(f'No se pudo guardar el LLVM IR: {e}', file=sys.stderr)
+                return 2
+        if opciones.llvm:
+            print(codigo_ll, end='')
+            return 0
+        if nativo:
+            return ejecutar_nativo(codigo_ll, opciones.exe)
     print('=== RESULTADOS ===')
     for linea in reporte(modelo, simular(modelo)):
         print(' ', linea)

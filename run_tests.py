@@ -28,6 +28,9 @@ def main():
     regresion = subprocess.run([sys.executable, '-m', 'unittest', 'discover', '-s', 'tests',
                                '-p', 'test_regresiones.py', '-v'], cwd=ROOT)
     fallos += int(regresion.returncode != 0)
+    llvm = subprocess.run([sys.executable, '-m', 'unittest', 'discover', '-s', 'tests',
+                          '-p', 'test_llvm.py', '-v'], cwd=ROOT)
+    fallos += int(llvm.returncode != 0)
     print(f'{len(casos)} casos de salida comprobados; {fallos} bloque(s) fallido(s).')
     return int(fallos != 0)
 

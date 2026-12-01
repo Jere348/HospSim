@@ -1,0 +1,21 @@
+digraph G {
+  graph [rankdir=TB, nodesep=0.35, ranksep=0.35, dpi=200, fontname="Arial"];
+  node  [shape=box, style="rounded,filled", fillcolor="#EEF3F8", color="#44546A", fontname="Arial", fontsize=13, width=3.6];
+  edge  [color="#44546A", arrowsize=0.8];
+  fuente  [label="Programa fuente (.txt)"];
+  lexico  [label="Analizador léxico\nHospSimLexer · tokens"];
+  sintac  [label="Analizador sintáctico\nHospSimParser · árbol"];
+  seman   [label="Analizador semántico\nVisitor y tabla de símbolos"];
+  modelo  [label="Modelo intermedio\nValores evaluados · tiempos en minutos"];
+  ir      [label="Emisor de código intermedio\nbackend/intermedio.py · archivo .ir"];
+  sim     [label="Simulador por eventos (intérprete)\nbackend/simulador.py"];
+  llvm    [label="Generador LLVM IR (llvmlite)\nbackend/llvm_gen.py · archivo .ll"];
+  clang   [label="clang: .ll + runtime/hospsim_rt.c\nejecutable nativo"];
+  metr    [label="Métricas de la simulación\nAtendidos · espera · ocupación"];
+  fuente -> lexico -> sintac -> seman;
+  seman -> modelo [label=" árbol válido", fontsize=10, fontname="Arial"];
+  seman -> llvm   [label=" árbol válido", fontsize=10, fontname="Arial"];
+  modelo -> ir; modelo -> sim;
+  llvm -> clang;
+  sim -> metr; clang -> metr;
+}
