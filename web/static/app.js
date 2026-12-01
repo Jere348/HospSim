@@ -88,19 +88,52 @@ function tarjetas(txt) {
 }
 
 const DESTINO = {ejecutar: "consola", nativo: "consola", tokens: "tokens", ir: "ir", llvm: "llvm"};
+const botones = document.querySelectorAll("[data-modo]");
+let enNavegador = false, ocupado = true, compilador = null;
+
+function actualizarBotones() {
+  botones.forEach((b) => b.disabled = ocupado || (enNavegador && b.dataset.modo === "nativo"));
+}
+
+function compilarEnNavegador(codigo, modo) {
+  if (!compilador) {
+    $("estado").textContent = "Cargando compilador…";
+    compilador = new Worker("compilador.js");
+  }
+  return new Promise((resolve, reject) => {
+    compilador.onerror = (e) => reject(new Error(e.message || "No se pudo iniciar el compilador"));
+    compilador.onmessage = ({data}) => {
+      if (data.listo) $("estado").textContent = "Compilando…";
+      else if (data.error) reject(new Error(data.error));
+      else resolve(data.resultado);
+    };
+    compilador.postMessage({codigo, modo});
+  });
+}
+
 async function correr(modo) {
-  const botones = document.querySelectorAll("[data-modo]");
-  botones.forEach((b) => b.disabled = true);
+  if (ocupado || (enNavegador && modo === "nativo")) return;
+  ocupado = true;
+  actualizarBotones();
   $("estado").textContent = "Compilando…";
   let r;
   try {
-    const res = await fetch("/api/compilar", {method: "POST", body: JSON.stringify({codigo: ta.value, modo})});
-    r = await res.json();
-    if (!res.ok) r = {ok: false, salida: "", errores: r.error || "Error " + res.status, ms: 0};
+    if (enNavegador) {
+      r = await compilarEnNavegador(ta.value, modo);
+    } else {
+      const res = await fetch("/api/compilar", {method: "POST", body: JSON.stringify({codigo: ta.value, modo})});
+      r = await res.json();
+      if (!res.ok) r = {ok: false, salida: "", errores: r.error || "Error " + res.status, ms: 0};
+    }
   } catch (e) {
-    r = {ok: false, salida: "", errores: "No se pudo contactar con el servidor: " + e.message, ms: 0};
+    compilador?.terminate();
+    compilador = null;
+    const mensaje = enNavegador ? "Falló el compilador del navegador" : "No se pudo contactar con el servidor";
+    r = {ok: false, salida: "", errores: `${mensaje}: ${e.message}`, codigo: -1, ms: 0};
+  } finally {
+    ocupado = false;
+    actualizarBotones();
   }
-  botones.forEach((b) => b.disabled = false);
   const dest = DESTINO[modo], todo = [r.salida, r.errores].filter(Boolean).join("\n");
   volcar($("t-" + dest), todo || (r.ok ? "(sin salida)" : ""), !r.ok);
   if (dest === "consola") tarjetas(r.salida || ""); else if (modo !== "tokens") $("tarjetas").textContent = "";
@@ -109,7 +142,7 @@ async function correr(modo) {
   const m = !r.ok && /l[ií]nea (\d+)/i.exec(todo);
   errLinea = m ? +m[1] : 0; render();
 }
-document.querySelectorAll("[data-modo]").forEach((b) => b.addEventListener("click", () => correr(b.dataset.modo)));
+botones.forEach((b) => b.addEventListener("click", () => correr(b.dataset.modo)));
 
 $("b-limpiar").addEventListener("click", () => { ta.value = ""; errLinea = 0; render(); ta.focus(); });
 $("b-descargar").addEventListener("click", () => {
@@ -140,11 +173,32 @@ divisor.addEventListener("keydown", (e) => {
   if (d) { e.preventDefault(); ancho(ed.getBoundingClientRect().width + d); }
 });
 
+async function cargarEjemplos(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const datos = await res.json();
+  if (!Array.isArray(datos)) throw new Error("Formato de ejemplos inválido");
+  return datos;
+}
+
 (async () => {
-  try { ejemplos = await (await fetch("/api/ejemplos")).json(); } catch {}
+  actualizarBotones();
+  try {
+    ejemplos = await cargarEjemplos("/api/ejemplos");
+  } catch {
+    enNavegador = true;
+    document.querySelector('[data-modo="nativo"]').title = "Requiere ejecutar el IDE localmente (python web/servidor.py).";
+    try {
+      ejemplos = await cargarEjemplos("ejemplos.json");
+    } catch (e) {
+      $("estado").textContent = `No se pudieron cargar los ejemplos: ${e.message}`;
+    }
+  }
   $("ejemplos").append(...ejemplos.map((x, i) => new Option(x.nombre, i)));
   let g = null;
   try { g = localStorage.getItem("hospsim.codigo"); } catch {}
   ta.value = g ?? (ejemplos.find((x) => x.nombre === "atencion") || {codigo: ""}).codigo;
   render();
+  ocupado = false;
+  actualizarBotones();
 })();

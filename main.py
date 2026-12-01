@@ -33,6 +33,14 @@ def mostrar_tokens(lexer) -> None:
 
 def ejecutar_nativo(codigo_ll: str, exe: str | None) -> int:
     """Compila IR + runtime con clang y ejecuta el binario (queda en 'exe' si se indicó)."""
+    try:
+        return _compilar_y_ejecutar(codigo_ll, exe)
+    except OSError as e:
+        print(f'No se pudo compilar o ejecutar el binario nativo: {e}', file=sys.stderr)
+        return 2
+
+
+def _compilar_y_ejecutar(codigo_ll: str, exe: str | None) -> int:
     with tempfile.TemporaryDirectory() as carpeta:
         ll = Path(carpeta) / 'programa.ll'
         ll.write_text(codigo_ll, encoding='utf-8')
@@ -65,8 +73,8 @@ def main() -> int:
         cli.error('--tokens no se puede combinar con --guardar-ir')
     if opciones.exe and (solo_tokens or opciones.ir or opciones.llvm):
         cli.error('--exe solo se combina con --nativo')
-    if solo_tokens and opciones.guardar_ll:
-        cli.error('--tokens no se puede combinar con --guardar-ll')
+    if (solo_tokens or opciones.ir) and opciones.guardar_ll:
+        cli.error('--guardar-ll no se puede combinar con --tokens ni --ir')
     nativo = opciones.nativo or bool(opciones.exe)
     if nativo and not shutil.which('clang'):
         print('clang no está en el PATH: --nativo/--exe necesitan clang para compilar el IR.')

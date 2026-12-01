@@ -77,6 +77,8 @@ class SemanticVisitor(HospSimVisitor):
         if val is not None:
             if val <= 0:
                 self._error(f"La capacidad del recurso '{name}' debe ser mayor a 0", ctx)
+            elif val > 2147483647:  # el código generado guarda la capacidad en un i32
+                self._error(f"La capacidad del recurso '{name}' supera el máximo permitido (2147483647)", ctx)
             elif round(val) < 1 or abs(val - round(val)) > 1e-9:
                 self._error(f"La capacidad del recurso '{name}' debe ser un número entero (se obtuvo {val:g})", ctx)
         sym = self._declare(name, 'recurso', ctx)

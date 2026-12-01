@@ -109,6 +109,12 @@ static void atender(int r, double t) {
 
 static void encolar(int p, int indice, double espera, double t) {
     Recurso *R = &rec[proc[p].v[indice].recurso];
+    /* Reutiliza el espacio de los ya atendidos: la memoria queda acotada por la cola máxima. */
+    if (R->cabeza == R->n) R->cabeza = R->n = 0;
+    else if (R->n == R->cap && R->cabeza > 0) {
+        memmove(R->cola, R->cola + R->cabeza, (size_t)(R->n - R->cabeza) * sizeof *R->cola);
+        R->n -= R->cabeza; R->cabeza = 0;
+    }
     R->cola = crece(R->cola, R->n, &R->cap, sizeof *R->cola);
     Espera w = { p, indice, espera, t };
     R->cola[R->n++] = w;

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Servidor local del IDE de HospSim (solo biblioteca estándar)."""
-import argparse, json, os, subprocess, sys, tempfile, time
+import argparse, json, os, signal, subprocess, sys, tempfile, threading, time
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -11,6 +11,7 @@ MODOS = {"ejecutar": [], "tokens": ["--tokens"], "ir": ["--ir"], "llvm": ["--llv
 MAX_CODIGO = 100 * 1024
 MAX_CUERPO = 1024 * 1024  # el JSON escapa caracteres, así que admite más que el código
 TIMEOUT = 10
+TRABAJOS = threading.BoundedSemaphore(4)  # compilaciones simultáneas
 
 
 def compilar(codigo, modo):
@@ -19,13 +20,22 @@ def compilar(codigo, modo):
         ruta = os.path.join(tmp, "programa.hsim")
         with open(ruta, "w", encoding="utf-8", newline="") as f:
             f.write(codigo)
-        try:
-            p = subprocess.run([sys.executable, "main.py", *MODOS[modo], ruta], cwd=RAIZ,
-                               capture_output=True, text=True, encoding="utf-8", errors="replace",
-                               timeout=TIMEOUT, env={**os.environ, "PYTHONUTF8": "1"})
-            salida, errores, rc = p.stdout, p.stderr, p.returncode
-        except subprocess.TimeoutExpired:
-            salida, errores, rc = "", f"Tiempo de espera agotado ({TIMEOUT} s).", -1
+        # Grupo de procesos propio: al vencer el plazo se matan también clang y el binario nativo.
+        with TRABAJOS:
+            p = subprocess.Popen([sys.executable, "main.py", *MODOS[modo], ruta], cwd=RAIZ,
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                 encoding="utf-8", errors="replace", start_new_session=True,
+                                 env={**os.environ, "PYTHONUTF8": "1"})
+            try:
+                salida, errores = p.communicate(timeout=TIMEOUT)
+                rc = p.returncode
+            except subprocess.TimeoutExpired:
+                try:
+                    os.killpg(p.pid, signal.SIGKILL)
+                except (ProcessLookupError, AttributeError):  # AttributeError: Windows
+                    p.kill()
+                p.communicate()
+                salida, errores, rc = "", f"Tiempo de espera agotado ({TIMEOUT} s).", -1
     return {"ok": rc == 0, "salida": salida, "errores": errores, "codigo": rc,
             "ms": round((time.perf_counter() - ini) * 1000)}
 
@@ -36,6 +46,7 @@ def ejemplos():
 
 
 class Manejador(SimpleHTTPRequestHandler):
+    timeout = TIMEOUT  # plazo de lectura del socket
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=str(AQUI / "static"), **kw)
 
@@ -66,7 +77,11 @@ class Manejador(SimpleHTTPRequestHandler):
             return self.responder(400, {"error": "Se esperaba JSON válido con 'codigo' y 'modo'"})
         if not isinstance(modo, str) or modo not in MODOS:
             return self.responder(400, {"error": f"Modo inválido; use uno de {sorted(MODOS)}"})
-        if not isinstance(codigo, str) or len(codigo.encode()) > MAX_CODIGO:
+        try:
+            tam = len(codigo.encode()) if isinstance(codigo, str) else None
+        except UnicodeEncodeError:
+            tam = None
+        if tam is None or tam > MAX_CODIGO:
             return self.responder(400, {"error": "'codigo' debe ser texto de máximo 100 KB"})
         self.responder(200, compilar(codigo, modo))
 

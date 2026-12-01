@@ -1,9 +1,16 @@
 """Generación de código LLVM (llvmlite) a partir del árbol ya validado.
 Las expresiones se emiten como instrucciones sobre double; main llama al runtime en C
 (runtime/hospsim_rt.c) que ejecuta la simulación. El orden de declaración se respeta."""
-from llvmlite import ir, binding
+from llvmlite import ir
 from gen.HospSimParser import HospSimParser
 from gen.HospSimVisitor import HospSimVisitor
+
+try:
+    import llvmlite.binding as binding
+except ModuleNotFoundError as exc:
+    if exc.name != 'llvmlite.binding':
+        raise
+    binding = None  # El IDE estático solo distribuye llvmlite.ir.
 
 MINUTOS_POR_UNIDAD = {'minuto': 1.0, 'minutos': 1.0, 'hora': 60.0, 'horas': 60.0}
 
@@ -52,9 +59,10 @@ class GeneradorLLVM(HospSimVisitor):
                 b.call(self.hs_atendidos, [])
         b.ret(ir.Constant(self.i32, 0))
         texto = str(self.module) + "\n"
-        binding.initialize_native_target()
-        binding.initialize_native_asmprinter()
-        binding.parse_assembly(texto).verify()
+        if binding is not None:
+            binding.initialize_native_target()
+            binding.initialize_native_asmprinter()
+            binding.parse_assembly(texto).verify()
         return texto
 
     # --- utilidades ---

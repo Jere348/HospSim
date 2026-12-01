@@ -40,6 +40,8 @@ python3 main.py --exe atencion ejemplos/atencion.txt  # deja el ejecutable (impl
 
 ## IDE web
 
+El [IDE web de HospSim](https://jere348.github.io/HospSim/) permite editar y cargar ejemplos, ejecutar la simulación y ver los tokens, el código intermedio y el LLVM IR. Pyodide carga el compilador en el navegador al usarlo por primera vez. El modo **Nativo (clang)** requiere el IDE local.
+
 ```bash
 python3 web/servidor.py        # abrir http://127.0.0.1:8000
 ```
@@ -56,7 +58,7 @@ Editor con resaltado, botones para ejecutar, ver tokens, código intermedio, LLV
 | `semantic/` | Tabla de símbolos por ámbitos y analizador semántico (22 verificaciones). |
 | `backend/` | Representación intermedia (`modelo.py`), simulación (`simulador.py`) y generador LLVM (`llvm_gen.py`). |
 | `runtime/` | Runtime en C (`hospsim_rt.c`) enlazado con el IR LLVM. |
-| `web/` | IDE web local (solo biblioteca estándar). |
+| `web/` | IDE web y servidor local (solo biblioteca estándar para el servidor). |
 | `tools/comparar_backends.py` | Compara intérprete y ejecutable nativo en programas aleatorios. |
 | `tools/derivaciones.py` | Derivaciones más a la izquierda en la notación del curso, generadas desde el parser. |
 | `tests/` | Programas de prueba y salidas esperadas (`tests/esperado/`). |
