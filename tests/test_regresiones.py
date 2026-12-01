@@ -1,4 +1,4 @@
-"""Regresiones con resultados calculados a mano, no generados por el compilador."""
+
 import subprocess
 import os
 import sys
@@ -30,8 +30,8 @@ class Regresiones(unittest.TestCase):
         self.assertEqual(resultado['ocupacion']['b'], 10)
 
     def test_fifo_del_recurso_y_espera(self):
-        # Largo llega a b en t=2; corto ya lo ocupa de 0 a 5.
-        # Largo termina en 6 tras esperar 3 minutos. Promedio: (0+3)/2.
+
+
         m = Modelo({'a': 1, 'b': 1},
                    {'largo': [Etapa('e1', 'a', 2), Etapa('e2', 'b', 1)],
                     'corto': [Etapa('e', 'b', 5)]},
@@ -42,7 +42,7 @@ class Regresiones(unittest.TestCase):
         self.assertEqual(resultado['ocupacion']['b'], 60)
 
     def test_reentrada_al_mismo_recurso_respeta_cola(self):
-        # A: etapa1 0-2; B: etapa1 2-4; A: etapa2 4-6; B: etapa2 6-8.
+
         m = Modelo({'r': 1}, {'p': [Etapa('a', 'r', 2), Etapa('b', 'r', 2)]},
                    [Llegada('p', 1)], 2)
         m.llegadas = [Llegada('p', 100), Llegada('p', 100)]

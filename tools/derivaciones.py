@@ -1,9 +1,9 @@
-"""Genera derivaciones más a la izquierda (⇒lm) en la notación del curso a partir del árbol
-que construye el parser de ANTLR. Así las derivaciones del informe salen del parser real.
 
-Uso:  python3 tools/derivaciones.py            -> imprime todas las derivaciones del informe
-      python3 tools/derivaciones.py --json     -> las mismas en JSON (para generar el informe)
-"""
+
+
+
+
+
 import json
 import os
 import sys
@@ -16,7 +16,7 @@ from gen.HospSimParser import HospSimParser
 
 P = HospSimParser
 
-# Nombre del no-terminal (notación del curso) para cada contexto de ANTLR
+# Nombres de no-terminales
 NOMBRES = {
     P.StatementContext: 'sentencia', P.ResourceDeclContext: 'decl_recurso',
     P.ProcessDeclContext: 'decl_proceso', P.StageStmtContext: 'decl_etapa',
@@ -38,14 +38,14 @@ def terminal(t):
 
 
 def lista(nombre, elementos):
-    """X* de ANTLR  ->  lista → elem lista | ε"""
+
     if not elementos:
         return (nombre, [])
     return (nombre, [convertir(elementos[0]), lista(nombre, elementos[1:])])
 
 
 def convertir(ctx):
-    """Árbol de ANTLR -> (no_terminal, [hijos]) con hojas terminales como str."""
+
     if isinstance(ctx, P.ProgramContext):
         return ('programa', [lista('sentencias', ctx.statement())])
     if isinstance(ctx, P.ProcessDeclContext):
@@ -56,7 +56,7 @@ def convertir(ctx):
 
 
 def derivar(arbol):
-    """Devuelve los pasos [(producción, forma_sentencial)] de la derivación más a la izquierda."""
+
     forma = [arbol]
     pasos = []
     while True:
@@ -80,7 +80,7 @@ def parsear(texto, regla='program'):
 
 
 def derivacion(texto, inicio):
-    """inicio: no-terminal desde el que se deriva ('programa', 'decl_recurso', 'E', ...)."""
+
     prog = parsear(texto)
     if inicio == 'programa':
         arbol = convertir(prog)
@@ -92,7 +92,7 @@ def derivacion(texto, inicio):
     return [{'produccion': p, 'forma': f} for p, f in derivar(arbol)]
 
 
-# Ejemplos del informe: 4 por gramática
+# Ejemplos del informe
 EJEMPLOS = {
     'programa': [
         'simular durante 8 horas;',
@@ -139,7 +139,7 @@ EJEMPLOS = {
 }
 
 
-# Gramática en notación del curso (la misma que aparece en el informe). Símbolo inicial: programa.
+# Gramática
 GRAMATICA = [
     ('programa', ['sentencias']),
     ('sentencias', ['sentencia sentencias', 'ε']),
@@ -162,7 +162,7 @@ PRODUCCIONES = {f'{cabeza} → {cuerpo}' for cabeza, cuerpos in GRAMATICA for cu
 
 def todas():
     datos = _todas()
-    for ejemplos in datos.values():  # autochequeo: toda producción usada existe en GRAMATICA
+    for ejemplos in datos.values():
         for ej in ejemplos:
             for paso in ej['pasos']:
                 assert paso['produccion'] in PRODUCCIONES, paso['produccion']

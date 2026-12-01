@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepara el sitio estático de HospSim en _site/."""
+
 
 import json
 import shutil
@@ -20,7 +20,7 @@ def copiar_ir(destino):
         raise SystemExit("Instala llvmlite primero con python3 -m pip install -r requirements.txt") from None
 
     destino.mkdir(parents=True)
-    # llvmlite.ir.types usa esta opción del paquete padre. El valor coincide con el predeterminado.
+
     (destino / "__init__.py").write_text("ir_layer_typed_pointers_enabled = True\n", encoding="utf-8")
     for archivo in llvmlite.files:
         if archivo.parts[:2] == ("llvmlite", "ir") and archivo.suffix == ".py":

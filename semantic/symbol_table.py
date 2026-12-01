@@ -3,7 +3,7 @@ from .errors import SemanticError
 class Symbol:
     def __init__(self, name: str, type_: str, scope: str, line: int, value: float = None):
         self.name = name
-        self.type_ = type_  # 'recurso', 'proceso', 'etapa', 'métrica'
+        self.type_ = type_
         self.scope = scope
         self.line = line
         self.used = False

@@ -1,4 +1,4 @@
-"""Pruebas portables: salida exacta y código de retorno, sin herramientas Unix."""
+
 from pathlib import Path
 import subprocess
 import os

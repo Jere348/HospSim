@@ -32,7 +32,7 @@ def mostrar_tokens(lexer) -> None:
 
 
 def ejecutar_nativo(codigo_ll: str, exe: str | None) -> int:
-    """Compila IR + runtime con clang y ejecuta el binario (queda en 'exe' si se indicó)."""
+
     try:
         return _compilar_y_ejecutar(codigo_ll, exe)
     except OSError as e:
@@ -45,7 +45,7 @@ def _compilar_y_ejecutar(codigo_ll: str, exe: str | None) -> int:
         ll = Path(carpeta) / 'programa.ll'
         ll.write_text(codigo_ll, encoding='utf-8')
         destino = str(Path(exe).resolve()) if exe else str(Path(carpeta) / 'programa')
-        # -ffp-contract=off: sin FMA, para que los double coincidan bit a bit con Python.
+
         cc = subprocess.run(['clang', '-O1', '-w', '-ffp-contract=off', str(ll),
                              str(RAIZ / 'runtime' / 'hospsim_rt.c'), '-o', destino],
                             capture_output=True, text=True)

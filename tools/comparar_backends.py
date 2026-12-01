@@ -1,5 +1,5 @@
-"""Compara el simulador Python con el ejecutable LLVM nativo en programas aleatorios.
-Uso: python tools/comparar_backends.py [cantidad] [semilla]   (requiere clang)"""
+
+
 import os
 import random
 import subprocess

@@ -4,7 +4,7 @@ from .errors import SemanticError
 from gen.HospSimParser import HospSimParser
 from gen.HospSimVisitor import HospSimVisitor
 
-METRICAS_CON_ARGUMENTO = {'ocupacion'}  # el resto de métricas no reciben argumento
+METRICAS_CON_ARGUMENTO = {'ocupacion'}
 
 
 class SemanticVisitor(HospSimVisitor):
@@ -23,7 +23,7 @@ class SemanticVisitor(HospSimVisitor):
             self.errors.append(e)
             return None
 
-    # Evalúa una expresión constante; devuelve None si no se puede (ya se reportó el error).
+
     def _eval(self, e):
         if isinstance(e, HospSimParser.NumExprContext):
             val = float(e.NUMBER().getText())
@@ -46,7 +46,7 @@ class SemanticVisitor(HospSimVisitor):
                 return None
             sym.used = True
             return sym.value
-        a, b = self._eval(e.getChild(0)), self._eval(e.getChild(2))  # AddExpr / MultExpr
+        a, b = self._eval(e.getChild(0)), self._eval(e.getChild(2))
         op = e.getChild(1).getText()
         if op == '/' and b == 0:
             self._error("División entre cero", e)
@@ -64,20 +64,20 @@ class SemanticVisitor(HospSimVisitor):
         if val is not None and val <= 0:
             self._error(f"{what} debe ser mayor a 0", ctx)
 
-    # Programa: debe existir exactamente una sentencia 'simular'
+    # Programa
     def visitProgram(self, ctx):
         self.visitChildren(ctx)
         if self.simulaciones == 0:
-            self.errors.append(SemanticError("Falta la sentencia 'simular durante ...'", (ctx.stop or ctx.start).line))  # programa vacío: stop es None
+            self.errors.append(SemanticError("Falta la sentencia 'simular durante ...'", (ctx.stop or ctx.start).line))
 
-    # Declaración de Recurso: recurso medicos = 1;
+    # Declaración de Recurso
     def visitResourceDecl(self, ctx):
         name = ctx.ID().getText()
-        val = self._eval(ctx.expr())  # antes de declarar: 'recurso m = m + 1;' es un error
+        val = self._eval(ctx.expr())
         if val is not None:
             if val <= 0:
                 self._error(f"La capacidad del recurso '{name}' debe ser mayor a 0", ctx)
-            elif val > 2147483647:  # el código generado guarda la capacidad en un i32
+            elif val > 2147483647:
                 self._error(f"La capacidad del recurso '{name}' supera el máximo permitido (2147483647)", ctx)
             elif round(val) < 1 or abs(val - round(val)) > 1e-9:
                 self._error(f"La capacidad del recurso '{name}' debe ser un número entero (se obtuvo {val:g})", ctx)
@@ -85,7 +85,7 @@ class SemanticVisitor(HospSimVisitor):
         if sym:
             sym.value = round(val) if val is not None and val > 0 and round(val) >= 1 and abs(val - round(val)) <= 1e-9 else val
 
-    # Declaración de Proceso: proceso atencion { ... }
+    # Declaración de Proceso
     def visitProcessDecl(self, ctx):
         proc_name = ctx.ID().getText()
         self._declare(proc_name, 'proceso', ctx)
@@ -97,15 +97,15 @@ class SemanticVisitor(HospSimVisitor):
             self.visit(st)
         self.symtab.exit_scope()
 
-    # Declaración de Etapa: etapa consulta usa medicos durante 15 minutos;
+    # Declaración de Etapa
     def visitStageStmt(self, ctx):
         stage_name = ctx.ID(0).getText()
         resource_name = ctx.ID(1).getText()
 
-        res_sym = self.symtab.lookup(resource_name)  # antes de declarar: 'etapa medicos usa medicos' es válido
+        res_sym = self.symtab.lookup(resource_name)
         sym = self._declare(stage_name, 'etapa', ctx)
         if sym:
-            sym.used = True  # una etapa vive dentro de su proceso
+            sym.used = True
         self._check_positive(ctx.expr(), f"La duración de la etapa '{stage_name}'", ctx)
 
         if res_sym is None:
@@ -115,7 +115,7 @@ class SemanticVisitor(HospSimVisitor):
         else:
             res_sym.used = True
 
-    # Llegada de pacientes: generar pacientes cada 5 minutos hacia atencion;
+    # Llegada de pacientes
     def visitArrivalStmt(self, ctx):
         proc_name = ctx.ID().getText()
         proc_sym = self.symtab.lookup(proc_name)
@@ -128,14 +128,14 @@ class SemanticVisitor(HospSimVisitor):
         else:
             proc_sym.used = True
 
-    # Simulación: simular durante 8 horas;
+    # Simulación
     def visitSimulateStmt(self, ctx):
         self.simulaciones += 1
         if self.simulaciones > 1:
             self._error("Solo se permite una sentencia 'simular'", ctx)
         self._check_positive(ctx.expr(), "La duración de la simulación", ctx)
 
-    # Sentencia Mostrar: mostrar pacientes_atendidos; ó mostrar ocupacion(medicos);
+    # Sentencia Mostrar
     def visitShowStmt(self, ctx):
         func_name = ctx.ID(0).getText()
         sym = self.symtab.lookup(func_name)

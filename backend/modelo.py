@@ -1,5 +1,5 @@
-"""Representación intermedia: el árbol ya validado se convierte en un Modelo con todos
-los valores evaluados y los tiempos normalizados a minutos."""
+
+
 from dataclasses import dataclass, field
 from gen.HospSimParser import HospSimParser
 from gen.HospSimVisitor import HospSimVisitor
@@ -11,26 +11,26 @@ MINUTOS_POR_UNIDAD = {'minuto': 1, 'minutos': 1, 'hora': 60, 'horas': 60}
 class Etapa:
     nombre: str
     recurso: str
-    duracion: float  # minutos
+    duracion: float
 
 
 @dataclass
 class Llegada:
     proceso: str
-    intervalo: float  # minutos
+    intervalo: float
 
 
 @dataclass
 class Modelo:
-    recursos: dict[str, int] = field(default_factory=dict)          # nombre -> capacidad
-    procesos: dict[str, list[Etapa]] = field(default_factory=dict)  # nombre -> etapas en orden
+    recursos: dict[str, int] = field(default_factory=dict)
+    procesos: dict[str, list[Etapa]] = field(default_factory=dict)
     llegadas: list[Llegada] = field(default_factory=list)
-    duracion: float = 0.0                                            # minutos
-    consultas: list[tuple[str, str | None]] = field(default_factory=list)  # (métrica, argumento)
+    duracion: float = 0.0
+    consultas: list[tuple[str, str | None]] = field(default_factory=list)
 
 
 class ConstructorModelo(HospSimVisitor):
-    """Solo se usa si el análisis semántico no reportó errores."""
+
 
     def __init__(self):
         self.modelo = Modelo()
@@ -48,7 +48,7 @@ class ConstructorModelo(HospSimVisitor):
             return self._valor(e.getChild(0))
         if isinstance(e, HospSimParser.ParenExprContext):
             return self._valor(e.expr())
-        a, b = self._valor(e.getChild(0)), self._valor(e.getChild(2))  # AddExpr / MultExpr
+        a, b = self._valor(e.getChild(0)), self._valor(e.getChild(2))
         op = e.getChild(1).getText()
         return a + b if op == '+' else a - b if op == '-' else a * b if op == '*' else a / b
 

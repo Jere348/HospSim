@@ -1,4 +1,4 @@
-"""Pruebas del back end LLVM: IR válido, salida nativa idéntica y expresiones sin plegar."""
+
 import os
 import shutil
 import subprocess
@@ -44,8 +44,8 @@ class PruebasLLVM(unittest.TestCase):
                               'generar pacientes cada 5 minutos hacia p;\nsimular durante 1 hora;\n',
                               encoding='utf-8')
             ir = main_py('--llvm', str(fuente)).stdout
-        self.assertIn('fmul double 0x4000000000000000, 0x3ff0000000000000', ir)  # 2.0 * 1.0
-        self.assertIn('fmul double 0x3ff0000000000000, 0x404e000000000000', ir)  # 1 hora * 60.0
+        self.assertIn('fmul double 0x4000000000000000, 0x3ff0000000000000', ir)
+        self.assertIn('fmul double 0x3ff0000000000000, 0x404e000000000000', ir)
 
 
 if __name__ == '__main__':

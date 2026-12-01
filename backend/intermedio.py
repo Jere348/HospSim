@@ -1,7 +1,7 @@
-"""Emisión textual del Modelo validado. Tiempos expresados en minutos.
-La salida describe recursos, flujos y las operaciones de cada proceso.
-El simulador ejecuta el mismo Modelo; no vuelve a analizar el archivo .ir.
-"""
+
+
+
+
 from .modelo import Modelo
 
 

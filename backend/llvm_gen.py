@@ -1,6 +1,6 @@
-"""Generación de código LLVM (llvmlite) a partir del árbol ya validado.
-Las expresiones se emiten como instrucciones sobre double; main llama al runtime en C
-(runtime/hospsim_rt.c) que ejecuta la simulación. El orden de declaración se respeta."""
+
+
+
 from llvmlite import ir
 from gen.HospSimParser import HospSimParser
 from gen.HospSimVisitor import HospSimVisitor
@@ -10,7 +10,7 @@ try:
 except ModuleNotFoundError as exc:
     if exc.name != 'llvmlite.binding':
         raise
-    binding = None  # El IDE estático solo distribuye llvmlite.ir.
+    binding = None
 
 MINUTOS_POR_UNIDAD = {'minuto': 1.0, 'minutos': 1.0, 'hora': 60.0, 'horas': 60.0}
 
@@ -39,15 +39,15 @@ class GeneradorLLVM(HospSimVisitor):
         main = ir.Function(self.module, ir.FunctionType(self.i32, []), name='main')
         self.builder = ir.IRBuilder(main.append_basic_block('entry'))
 
-        self.recursos = {}   # nombre -> (alloca double con la capacidad, id i32)
-        self.procesos = {}   # nombre -> id i32
-        self.simulacion = None   # ctx de 'simular'; se emite al final
-        self.consultas = []      # ctx de cada 'mostrar', en orden
+        self.recursos = {}
+        self.procesos = {}
+        self.simulacion = None
+        self.consultas = []
 
     def generar(self, tree) -> str:
         self.visit(tree)
         b = self.builder
-        # La simulación corre con todo el modelo ya declarado, estén donde estén en el fuente.
+
         b.call(self.hs_simular, [self._minutos(self.simulacion.expr(), self.simulacion.timeUnit())])
         for ctx in self.consultas:
             metrica = ctx.ID(0).getText()
@@ -91,7 +91,7 @@ class GeneradorLLVM(HospSimVisitor):
         nombre = ctx.ID().getText()
         b = self.builder
         valor = self.visit(ctx.expr())
-        # Redondeo al entero más cercano (el semántico garantiza que ya es entero).
+
         cap = b.fptosi(b.fadd(valor, ir.Constant(self.dbl, 0.5)), self.i32)
         ident = b.call(self.hs_recurso, [self._cadena('r', nombre), cap])
         var = b.alloca(self.dbl, name=nombre)

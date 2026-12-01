@@ -1,8 +1,8 @@
-"""Simulación determinista por eventos, con una cola FIFO por recurso.
-Llegadas en [0, T); las finalizaciones en T sí cuentan. En empates se procesan
-primero las finalizaciones y luego las llegadas, en orden de declaración.
-La espera promedio corresponde solo a pacientes que completan el proceso.
-"""
+
+
+
+
+
 from collections import deque
 from heapq import heappush, heappop
 from itertools import count
@@ -34,8 +34,8 @@ def simular(m: Modelo) -> dict:
         colas[recurso].append((proceso, indice, espera, t))
         atender(recurso, t)
 
-    # Solo se agenda la siguiente llegada de cada flujo, evitando crear toda
-    # la población por adelantado. El contador rompe empates de forma estable.
+
+
     for i, llegada in enumerate(m.llegadas):
         programar(0.0, 1, 'llegada', (i, 0))
     while eventos:
@@ -55,8 +55,8 @@ def simular(m: Modelo) -> dict:
             proceso, indice, espera = datos
             recurso = m.procesos[proceso][indice].recurso
             libres[recurso] += 1
-            # Los que ya esperan tienen prioridad frente a quien recién
-            # termina una etapa y vuelve a pedir ese mismo recurso.
+
+
             atender(recurso, t)
             indice += 1
             if indice == len(m.procesos[proceso]):
